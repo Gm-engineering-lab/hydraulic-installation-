@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GM Engineering · Calculadora de Tubulação</title>
+<style>
+:root{
+  --bg:#040b17; --bg2:#081426; --card:#0c1b33; --line:#1f3150; --txt:#eef2f8;
+  --muted:#94a3bc; --gold:#e2a65a; --teal:#5fc4bd; --coral:#e8836b; --ok:#7fd1ae; --warn:#e8b65a; --bad:#ef7a6e;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#0f2140 0%,var(--bg) 55%) fixed,var(--bg);color:var(--txt);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100%}
+body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+header{padding:28px 24px 18px;max-width:1280px;margin:0 auto;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;border:1px solid var(--teal);display:grid;place-items:center;font-family:Georgia,serif;color:var(--teal);font-weight:700;letter-spacing:1px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(1.3rem,3vw,1.9rem);margin:0}
+.sub{color:var(--muted);font-size:.92rem;margin-top:4px}
+main{max-width:1280px;margin:0 auto;padding:22px 24px 60px}
+.panel{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);padding:18px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+input,select{background:#050e1e;color:var(--txt);border:1px solid var(--line);padding:8px 10px;font:inherit;min-width:0}
+input:focus,select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(95,196,189,.18)}
+input[readonly]{color:var(--teal);background:#081426}
+.num{width:92px}
+.wide{width:150px}
+button{font:inherit;cursor:pointer;padding:9px 16px;border:1px solid var(--gold);background:transparent;color:var(--gold);transition:.2s}
+button:hover{background:var(--gold);color:#040b17}
+button.ghost{border-color:var(--line);color:var(--muted)}
+button.ghost:hover{background:var(--line);color:var(--txt)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;min-width:1180px;font-size:.9rem}
+th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{background:#0a1830;color:var(--muted);font-weight:600;font-size:.76rem;text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0}
+th.grp{color:var(--teal)}
+td input,td select{width:100%}
+td.calc{color:var(--txt);font-variant-numeric:tabular-nums}
+tr:hover td{background:rgba(226,166,90,.05)}
+.status{font-size:.82rem;font-weight:600;white-space:normal;min-width:150px;text-align:left}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)} .muted{color:var(--muted)}
+.hint{color:var(--muted);font-size:.85rem;margin-top:14px;line-height:1.55}
+.hint b{color:var(--teal);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);padding:16px}
+.card h3{margin:0 0 6px;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.card .big{font-family:Georgia,serif;font-size:1.6rem;color:var(--gold)}
+footer{color:var(--muted);text-align:center;font-size:.8rem;padding:24px}
+
+.tabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.tab-button{border-color:var(--line);color:var(--muted);min-width:150px}
+.tab-button.active{border-color:var(--teal);color:var(--teal);background:rgba(95,196,189,.08)}
+.tab-button.active:hover{background:rgba(95,196,189,.16);color:var(--teal)}
+.tab-page{display:none}
+.tab-page.active{display:block}
+.accessory-table{min-width:620px}
+.accessory-table th{position:static}
+.accessory-table select{width:100%;min-width:210px}
+.accessory-table .qty{width:82px}
+.accessory-table .remove-cell{width:70px}
+.accessory-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.accessory-metric{background:#081426;border:1px solid var(--line);padding:13px}
+.accessory-metric .metric-label{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.5px}
+.accessory-metric .metric-value{font-family:Georgia,serif;color:var(--gold);font-size:1.35rem;margin-top:5px}
+.accessory-note{border-left:2px solid var(--gold);padding:9px 12px;background:rgba(226,166,90,.05);color:var(--muted);font-size:.84rem;line-height:1.55;margin-top:14px}
+.accessory-status{color:var(--muted);font-size:.84rem;margin-top:10px;line-height:1.5}
+
+@media (max-width:640px){header,main{padding-left:14px;padding-right:14px}.panel{padding:12px}.tab-button{flex:1;min-width:125px}}
+
+body.locked header,body.locked main,body.locked footer{display:none}
+#gate{position:fixed;inset:0;display:none;place-items:center;background:var(--bg);z-index:100;padding:20px}
+body.locked #gate{display:grid}
+.gatebox{width:100%;max-width:360px;background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);padding:26px;text-align:center}
+.gatebox .logo{margin:0 auto 14px}
+.gatebox h2{font-family:Georgia,serif;font-weight:400;margin:0 0 6px;font-size:1.3rem}
+.gatebox p{color:var(--muted);font-size:.9rem;margin:0 0 16px}
+.gatebox input{width:100%;margin-bottom:12px}
+.gatebox button{width:100%}
+#gateErr{color:var(--bad);font-size:.85rem;min-height:1.2em;margin-top:10px}
+</style>
+</head>
+<body class="locked">
+<div id="gate"><div class="gatebox">
+  <div class="logo">GM</div>
+  <h2>Acesso restrito</h2>
+  <p>Digite a senha para abrir a calculadora.</p>
+  <input id="gatePw" type="password" placeholder="Senha" autocomplete="current-password">
+  <button id="gateBtn" type="button">Entrar</button>
+  <div id="gateErr"></div>
+</div></div>
+<header>
+  <div class="brand">
+    <div class="logo">GM</div>
+    <div>
+      <h1>Calculadora de Tubulação de Água Fria</h1>
+      <div class="sub">Método dos pesos · Hazen-Williams · pressões em MCA</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab-button active" type="button" data-tab="dimensionamento">Dimensionamento</button>
+    <button class="tab-button" type="button" data-tab="acessorios">Acessórios e conexões</button>
+  </div>
+
+  <section class="tab-page active" id="page-dimensionamento">
+    <div class="panel">
+      <div class="toolbar">
+        <div class="field">
+          <label for="p0">Pressão disponível inicial (MCA)</label>
+          <input id="p0" type="number" step="0.01" value="0" class="num">
+        </div>
+        <div class="field">
+          <label for="reqDefault">Pressão requerida padrão (MCA)</label>
+          <input id="reqDefault" type="number" step="0.01" value="0.5" class="num">
+        </div>
+        <button id="add">+ Adicionar trecho</button>
+        <button id="clear" class="ghost">Limpar tudo</button>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="grp">Trecho</th>
+              <th class="grp">Soma dos pesos</th>
+              <th class="grp">Material</th>
+              <th class="grp">Cota inicial (m)</th>
+              <th class="grp">Cota final (m)</th>
+              <th class="grp">Comp. real (m)</th>
+              <th class="grp">Comp. equiv. calculado (m)</th>
+              <th class="grp">Perdas localizadas (MCA)</th>
+              <th class="grp">Pressão requerida (MCA)</th>
+              <th class="grp">Tamanho escolhido (mm)</th>
+              <th class="grp">Ø interno real (mm)</th>
+              <th>Vazão (L/s)</th>
+              <th>Ø mínimo (mm)</th>
+              <th>Velocidade (m/s)</th>
+              <th>Perda unit. (MCA/m)</th>
+              <th>Pressão disp. (MCA)</th>
+              <th>Perda total (MCA)</th>
+              <th>Pressão residual (MCA)</th>
+              <th>Situação</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="body"></tbody>
+        </table>
+      </div>
+
+      <div class="cards">
+        <div class="card"><h3>Trechos</h3><div class="big" id="sumCount">0</div></div>
+        <div class="card"><h3>Trechos com alerta</h3><div class="big" id="sumAlert">0</div></div>
+        <div class="card"><h3>Menor pressão residual</h3><div class="big" id="sumMin">–</div></div>
+      </div>
+
+      <p class="hint">
+        <b>Como preencher:</b> o trecho é o nome das duas letras do ponto inicial e final (ex.: <b>ab</b> vai do ponto A ao B).
+        Liste os trechos do reservatório para o ponto mais distante, pois a pressão disponível de cada trecho vem do trecho que termina no ponto onde ele começa.
+        O <b>tamanho escolhido</b> representa a bitola adotada e é comparado com o diâmetro mínimo. Informe também o <b>diâmetro interno real</b>, conforme o material e a classe/série da tubulação: esse valor é utilizado nos cálculos de velocidade e perda de carga. Se ficar em branco, a bitola escolhida (ou, na ausência dela, o mínimo calculado) será usada apenas provisoriamente.
+        O <b>comprimento equivalente é calculado automaticamente</b> a partir das perdas localizadas cadastradas na aba Acessórios e conexões. Não é necessário inserir esse valor. A coluna <b>Perdas localizadas (MCA)</b> mostra a mesma perda em unidade de pressão; ela não é somada novamente ao comprimento equivalente.
+        Os dados ficam só nesta página e são perdidos ao fechar ou recarregar.
+      </p>
+    </div>
+  </section>
+
+  <section class="tab-page" id="page-acessorios">
+    <div class="panel">
+      <div class="toolbar">
+        <div class="field">
+          <label for="accessorySegment">Trecho da tubulação</label>
+          <select id="accessorySegment" class="wide"><option value="">Nenhum trecho cadastrado</option></select>
+        </div>
+        <button id="addAccessory" type="button">+ Adicionar conexão</button>
+        <div class="field">
+          <label for="extraLoss">Outras perdas localizadas (MCA)</label>
+          <input id="extraLoss" type="number" min="0" step="0.01" value="0" class="num">
+        </div>
+      </div>
+
+      <div class="accessory-metrics">
+        <div class="accessory-metric"><div class="metric-label">Vazão do trecho</div><div class="metric-value" id="accFlow">–</div></div>
+        <div class="accessory-metric"><div class="metric-label">Diâmetro usado no cálculo</div><div class="metric-value" id="accDiameter">–</div></div>
+        <div class="accessory-metric"><div class="metric-label">Velocidade calculada</div><div class="metric-value" id="accVelocity">–</div></div>
+        <div class="accessory-metric"><div class="metric-label">Soma dos coeficientes K</div><div class="metric-value" id="accK">0,00</div></div>
+        <div class="accessory-metric"><div class="metric-label">Perda localizada total</div><div class="metric-value" id="accLoss">0,000 MCA</div></div>
+        <div class="accessory-metric"><div class="metric-label">Comprimento equivalente</div><div class="metric-value" id="accEquivalent">–</div></div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="accessory-table">
+          <thead>
+            <tr>
+              <th class="grp">Conexão / componente</th>
+              <th class="grp">Coeficiente K</th>
+              <th class="grp">Quantidade</th>
+              <th class="grp">K total</th>
+              <th class="grp">Perda (MCA)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="accessoryBody"></tbody>
+        </table>
+      </div>
+
+      <div class="accessory-status" id="accessoryStatus">Cadastre um trecho na aba Dimensionamento para começar.</div>
+      <p class="hint">
+        <b>Como utilizar:</b> selecione o trecho, adicione cada tipo de conexão e informe a quantidade. A perda calculada é transferida automaticamente para a coluna <b>Perdas localizadas (MCA)</b> da aba Dimensionamento, e seu comprimento equivalente é retornado automaticamente na coluna correspondente. O campo “Outras perdas” permite acrescentar uma perda conhecida que não esteja listada.
+      </p>
+      <div class="accessory-note">
+        <b>Observação técnica:</b> os coeficientes K desta lista são valores aproximados para estimativa didática, não uma tabela normativa universal. Eles variam conforme geometria, tipo, fabricante e condições de escoamento. Confirme os valores com o catálogo do componente ou com a referência técnica adotada no projeto. O cálculo utiliza o diâmetro interno real informado na aba Dimensionamento. Se ele estiver vazio, usa provisoriamente a bitola escolhida ou o diâmetro mínimo. Não confunda diâmetro nominal com diâmetro interno: consulte as dimensões efetivas do material e da classe/série escolhidos.
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>GM Engineering · uso didático e de apoio ao projeto; conferir sempre com as normas vigentes (NBR 5626).</footer>
+
+<script>
+(function(){
+  // A autenticação é inicializada antes do restante da calculadora para que
+  // um eventual erro em outra função não deixe o botão Entrar sem resposta.
+  const HASH="e490e7c82671df808389281052f47dedfaf08a4675ce06bc1dc9b2eb40690e58";
+  const pw=document.getElementById("gatePw");
+  const err=document.getElementById("gateErr");
+  const btn=document.getElementById("gateBtn");
+  let validando=false;
+
+  function abrir(){
+    document.body.classList.remove("locked");
+  }
+
+  function sha256Fallback(bytes){
+    const K=[
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const rotr=(x,n)=>(x>>>n)|(x<<(32-n));
+    const bitLength=bytes.length*8;
+    const paddedLength=Math.ceil((bytes.length+9)/64)*64;
+    const data=new Uint8Array(paddedLength);
+    data.set(bytes);
+    data[bytes.length]=0x80;
+    const view=new DataView(data.buffer);
+    view.setUint32(paddedLength-8,Math.floor(bitLength/0x100000000));
+    view.setUint32(paddedLength-4,bitLength>>>0);
+    const w=new Uint32Array(64);
+
+    for(let offset=0;offset<paddedLength;offset+=64){
+      for(let i=0;i<16;i++) w[i]=view.getUint32(offset+i*4);
+      for(let i=16;i<64;i++){
+        const s0=rotr(w[i-15],7)^rotr(w[i-15],18)^(w[i-15]>>>3);
+        const s1=rotr(w[i-2],17)^rotr(w[i-2],19)^(w[i-2]>>>10);
+        w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;
+      }
+      let [a,b,c,d,e,f,g,h]=H;
+      for(let i=0;i<64;i++){
+        const S1=rotr(e,6)^rotr(e,11)^rotr(e,25);
+        const ch=(e&f)^(~e&g);
+        const t1=(h+S1+ch+K[i]+w[i])>>>0;
+        const S0=rotr(a,2)^rotr(a,13)^rotr(a,22);
+        const maj=(a&b)^(a&c)^(b&c);
+        const t2=(S0+maj)>>>0;
+        h=g; g=f; f=e; e=(d+t1)>>>0;
+        d=c; c=b; b=a; a=(t1+t2)>>>0;
+      }
+      H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0;
+      H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+      H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0;
+      H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+    }
+    return H.map(x=>x.toString(16).padStart(8,"0")).join("");
+  }
+
+  async function sha256Hex(text){
+    const bytes=new TextEncoder().encode(text);
+    if(typeof crypto!=="undefined" && crypto.subtle && typeof crypto.subtle.digest==="function"){
+      const digest=await crypto.subtle.digest("SHA-256",bytes);
+      return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+    }
+    // Compatibilidade com páginas abertas localmente, sem Web Crypto.
+    return sha256Fallback(bytes);
+  }
+
+  async function tentar(event){
+    if(event) event.preventDefault();
+    if(validando) return;
+    if(!pw || !btn || !err){
+      if(err) err.textContent="Erro ao iniciar o acesso: elementos da tela não encontrados.";
+      return;
+    }
+    if(!pw.value){
+      err.textContent="Digite a senha para continuar.";
+      pw.focus();
+      return;
+    }
+
+    validando=true;
+    btn.disabled=true;
+    btn.textContent="Validando...";
+    err.textContent="Verificando senha...";
+    try{
+      if(await sha256Hex(pw.value)===HASH){
+        try{ sessionStorage.setItem("gm-ok","1"); }catch(e){}
+        err.textContent="";
+        abrir();
+      }else{
+        err.textContent="Senha incorreta.";
+        pw.select();
+      }
+    }catch(e){
+      console.error("Falha na validação da senha:",e);
+      err.textContent="Falha ao validar a senha. Recarregue a página e tente novamente.";
+    }finally{
+      validando=false;
+      btn.disabled=false;
+      btn.textContent="Entrar";
+    }
+  }
+
+  try{
+    if(sessionStorage.getItem("gm-ok")==="1") abrir();
+  }catch(e){ /* O acesso por senha continua disponível sem sessionStorage. */ }
+
+  if(btn) btn.addEventListener("click",tentar);
+  if(pw) pw.addEventListener("keydown",e=>{ if(e.key==="Enter") tentar(e); });
+})();
+const MATERIAIS = [
+  ["PVC",140],["Aço galvanizado",110],["Cobre",130],["Alumínio",130],["Latão",130],
+  ["PE",150],["Ferro fundido novo",130],["Ferro fundido 10 anos",107],
+  ["Ferro fundido 20 anos",89],["Ferro fundido 30 anos",75]
+];
+const FAIXAS = [[0.3,16],[1,20],[4,25],[20,32],[50,40],[60,50],[200,60]];
+const ACESSORIOS = [
+  {id:"cot90", nome:"Cotovelo 90° padrão (raio curto)", K:0.9},
+  {id:"cot45", nome:"Cotovelo 45°", K:0.4},
+  {id:"curva90", nome:"Curva 90° (raio longo)", K:0.2},
+  {id:"teReto", nome:"Tê — passagem direta", K:0.6},
+  {id:"teDerivacao", nome:"Tê — derivação lateral", K:1.8},
+  {id:"gaveta", nome:"Registro de gaveta totalmente aberto", K:0.2},
+  {id:"globo", nome:"Registro de globo totalmente aberto", K:10.0},
+  {id:"retencao", nome:"Válvula de retenção", K:2.0},
+  {id:"entrada", nome:"Entrada de tubulação", K:0.5},
+  {id:"saida", nome:"Saída de tubulação", K:1.0}
+];
+
+const body = document.getElementById("body");
+const accessorySelect = document.getElementById("accessorySegment");
+const accessoryBody = document.getElementById("accessoryBody");
+const accessoriesBySegment = new Map();
+let nextSegmentId = 0;
+const G = 9.80665;
+
+function ativarAba(nome){
+  document.querySelectorAll(".tab-button").forEach(btn=>btn.classList.toggle("active",btn.dataset.tab===nome));
+  document.querySelectorAll(".tab-page").forEach(page=>page.classList.toggle("active",page.id===`page-${nome}`));
+}
+document.querySelectorAll(".tab-button").forEach(btn=>btn.addEventListener("click",()=>ativarAba(btn.dataset.tab)));
+
+function diametroMinimo(pesos){
+  if(!(pesos>0)) return null;
+  for(const [lim,d] of FAIXAS){ if(pesos<=lim) return d; }
+  return null;
+}
+
+function obterHidraulica(tr){
+  if(!tr) return {Q:NaN,dmin:null,dcalc:null,V:NaN,hu:NaN,C:NaN};
+  const valor = k => tr.querySelector(`[data-k="${k}"]`)?.value ?? "";
+  const pesos = valor("pesos")==="" ? NaN : parseFloat(valor("pesos"));
+  const Q = pesos>0 ? 0.3*Math.sqrt(pesos) : NaN;
+  const dmin = diametroMinimo(pesos);
+  const tamanho = valor("tamanho")==="" ? NaN : parseFloat(valor("tamanho"));
+  const diametroInterno = valor("diametroInterno")==="" ? NaN : parseFloat(valor("diametroInterno"));
+  // Mantém a regra presente no código fornecido: prioriza o diâmetro interno real e usa bitola/mínimo provisoriamente.
+  const dcalc = Number.isFinite(diametroInterno) &&
